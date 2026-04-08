@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apache Spark — Cheatsheet</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #e8630a;
+    --accent2: #f5a623;
+    --accent3: #4fc3f7;
+    --accent4: #a78bfa;
+    --accent5: #34d399;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --code-bg: #0a0c10;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 3rem 2rem 2rem;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .6rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(232,99,10,.12);
+    border: 1px solid rgba(232,99,10,.3);
+    padding: .25rem .7rem;
+    border-radius: 2px;
+  }
+
+  h1 {
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 400;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  /* SECTIONS GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    animation: fadeUp .5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1)  { animation-delay: .05s; }
+  .card:nth-child(2)  { animation-delay: .10s; }
+  .card:nth-child(3)  { animation-delay: .15s; }
+  .card:nth-child(4)  { animation-delay: .20s; }
+  .card:nth-child(5)  { animation-delay: .25s; }
+  .card:nth-child(6)  { animation-delay: .30s; }
+  .card:nth-child(7)  { animation-delay: .35s; }
+  .card:nth-child(8)  { animation-delay: .40s; }
+  .card:nth-child(9)  { animation-delay: .45s; }
+  .card:nth-child(10) { animation-delay: .50s; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .9rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .9rem;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .card-body { padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .7rem; }
+
+  /* FUNCTION ROWS */
+  .fn {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.4fr);
+    gap: .6rem;
+    align-items: start;
+  }
+
+  .fn-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .2rem .5rem;
+    border-radius: 3px;
+    background: var(--code-bg);
+    border-left: 2px solid var(--accent);
+    color: var(--accent2);
+    word-break: break-all;
+  }
+
+  .fn-desc {
+    font-size: .78rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    padding-top: .15rem;
+  }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: .8rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+    color: #cbd5e1;
+  }
+
+  .kw  { color: #c084fc; }
+  .fn2 { color: #60a5fa; }
+  .str { color: #86efac; }
+  .num { color: #fbbf24; }
+  .cmt { color: #475569; font-style: italic; }
+  .cls { color: #f472b6; }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: .4rem 0;
+  }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    padding: .1rem .45rem;
+    border-radius: 2px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  /* COLOR VARIANTS */
+  .c-orange { --col: var(--accent); }
+  .c-blue   { --col: var(--accent3); }
+  .c-purple { --col: var(--accent4); }
+  .c-green  { --col: var(--accent5); }
+  .c-yellow { --col: var(--accent2); }
+
+  .card-header.c-orange .card-icon { background: rgba(232,99,10,.15); color: var(--accent); }
+  .card-header.c-orange .card-title { color: var(--accent); }
+  .card-header.c-blue   .card-icon { background: rgba(79,195,247,.12); color: var(--accent3); }
+  .card-header.c-blue   .card-title { color: var(--accent3); }
+  .card-header.c-purple .card-icon { background: rgba(167,139,250,.12); color: var(--accent4); }
+  .card-header.c-purple .card-title { color: var(--accent4); }
+  .card-header.c-green  .card-icon { background: rgba(52,211,153,.12); color: var(--accent5); }
+  .card-header.c-green  .card-title { color: var(--accent5); }
+  .card-header.c-yellow .card-icon { background: rgba(245,166,35,.12); color: var(--accent2); }
+  .card-header.c-yellow .card-title { color: var(--accent2); }
+
+  .fn-name.c-blue   { border-left-color: var(--accent3); color: var(--accent3); }
+  .fn-name.c-purple { border-left-color: var(--accent4); color: var(--accent4); }
+  .fn-name.c-green  { border-left-color: var(--accent5); color: var(--accent5); }
+  .fn-name.c-yellow { border-left-color: var(--accent2); color: var(--accent2); }
+
+  /* WIDE CARDS */
+  .wide { grid-column: 1 / -1; }
+  .wide .card-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .7rem; }
+  .wide .fn { grid-template-columns: minmax(0,1fr); }
+
+  /* SECTION LABEL */
+  .section-label {
+    grid-column: 1 / -1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 1.5rem 0 .5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: .5rem;
+  }
+
+  /* SCHEMA TABLE */
+  table.schema {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .75rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  table.schema th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 700;
+    padding: .3rem .5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .65rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  table.schema td {
+    padding: .35rem .5rem;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    color: #94a3b8;
+  }
+  table.schema td:first-child { color: var(--accent2); }
+  table.schema tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="tag">Cheatsheet &nbsp;·&nbsp; Apache Spark</span>
+  <h1>Data <span>Manipulation</span><br>with Spark</h1>
+  <p class="subtitle">Référence rapide des principales fonctions PySpark pour la manipulation de données — DataFrames, transformations, agrégations, SQL & optimisation.</p>
+</header>
+
+<div class="container">
+<div class="grid">
+
+  <!-- ─── SECTION : INIT ─────────────────── -->
+  <div class="section-label">// 01 — initialisation &amp; lecture</div>
+
+  <!-- SparkSession -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">SparkSession</div>
+    </div>
+    <div class="card-body">
+      <div class="code-block"><span class="kw">from</span> pyspark.sql <span class="kw">import</span> <span class="cls">SparkSession</span>
+
+spark = (
+  <span class="cls">SparkSession</span>
+    .<span class="fn2">builder</span>
+    .<span class="fn2">appName</span>(<span class="str">"MonApp"</span>)
+    .<span class="fn2">config</span>(<span class="str">"spark.executor.memory"</span>, <span class="str">"4g"</span>)
+    .<span class="fn2">getOrCreate</span>()
+)</div>
+    </div>
+  </div>
+
+  <!-- Lecture -->
+  <div class="card">
+    <div class="card-header c-blue">
+      <div class="card-icon">📂</div>
+      <div class="card-title">Lecture de données</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-blue">read.csv()</div>
+        <div class="fn-desc">Lit un CSV, option <code>header</code>, <code>inferSchema</code>, <code>sep</code></div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">read.parquet()</div>
+        <div class="fn-desc">Lecture Parquet (format columnar recommandé)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">read.json()</div>
+        <div class="fn-desc">JSON lignes ou multiline (<code>multiLine=True</code>)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">read.jdbc()</div>
+        <div class="fn-desc">Connexion base relationnelle via JDBC</div>
+      </div>
+      <div class="code-block">df = spark.<span class="fn2">read</span>.<span class="fn2">csv</span>(
+  <span class="str">"data.csv"</span>,
+  header=<span class="kw">True</span>,
+  inferSchema=<span class="kw">True</span>,
+  sep=<span class="str">";"</span>
+)</div>
+    </div>
+  </div>
+
+  <!-- Écriture -->
+  <div class="card">
+    <div class="card-header c-blue">
+      <div class="card-icon">💾</div>
+      <div class="card-title">Écriture</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-blue">write.parquet()</div>
+        <div class="fn-desc">Sauvegarde en Parquet — partitionnable</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">write.csv()</div>
+        <div class="fn-desc">Export CSV avec options <code>header</code>, <code>mode</code></div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">write.saveAsTable()</div>
+        <div class="fn-desc">Persiste en table Hive/Delta</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">write</span>.<span class="fn2">mode</span>(<span class="str">"overwrite"</span>) \
+   .<span class="fn2">partitionBy</span>(<span class="str">"annee"</span>) \
+   .<span class="fn2">parquet</span>(<span class="str">"output/"</span>)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : EXPLORATION ─────────── -->
+  <div class="section-label">// 02 — exploration &amp; schéma</div>
+
+  <!-- Inspection -->
+  <div class="card">
+    <div class="card-header c-yellow">
+      <div class="card-icon">🔍</div>
+      <div class="card-title">Inspection du DataFrame</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-yellow">printSchema()</div>
+        <div class="fn-desc">Affiche le schéma et les types</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">show(n)</div>
+        <div class="fn-desc">Affiche les n premières lignes (défaut 20)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">describe()</div>
+        <div class="fn-desc">Stats descriptives : count, mean, std, min, max</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">count()</div>
+        <div class="fn-desc">Nombre total de lignes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">dtypes</div>
+        <div class="fn-desc">Liste des couples (colonne, type)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">columns</div>
+        <div class="fn-desc">Liste des noms de colonnes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : TRANSFORMATION ─────── -->
+  <div class="section-label">// 03 — transformations</div>
+
+  <!-- Select / Filter -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">✂️</div>
+      <div class="card-title">Sélection &amp; Filtrage</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name">select()</div>
+        <div class="fn-desc">Sélectionne des colonnes ou expressions</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">filter() / where()</div>
+        <div class="fn-desc">Filtre les lignes selon une condition</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">drop()</div>
+        <div class="fn-desc">Supprime une ou plusieurs colonnes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">distinct()</div>
+        <div class="fn-desc">Supprime les doublons</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">limit(n)</div>
+        <div class="fn-desc">Retourne les n premières lignes</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">select</span>(<span class="str">"nom"</span>, <span class="str">"age"</span>) \
+  .<span class="fn2">filter</span>(df.age > <span class="num">18</span>) \
+  .<span class="fn2">distinct</span>()</div>
+    </div>
+  </div>
+
+  <!-- withColumn / rename -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">🔧</div>
+      <div class="card-title">Modification de colonnes</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name">withColumn()</div>
+        <div class="fn-desc">Ajoute ou remplace une colonne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">withColumnRenamed()</div>
+        <div class="fn-desc">Renomme une colonne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">cast()</div>
+        <div class="fn-desc">Change le type d'une colonne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">alias()</div>
+        <div class="fn-desc">Donne un alias à une expression</div>
+      </div>
+      <div class="code-block"><span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F
+
+df.<span class="fn2">withColumn</span>(<span class="str">"salaire_k"</span>,
+    F.<span class="fn2">col</span>(<span class="str">"salaire"</span>) / <span class="num">1000</span>) \
+  .<span class="fn2">withColumnRenamed</span>(<span class="str">"nom"</span>, <span class="str">"name"</span>) \
+  .<span class="fn2">withColumn</span>(<span class="str">"age"</span>,
+    F.<span class="fn2">col</span>(<span class="str">"age"</span>).<span class="fn2">cast</span>(<span class="str">"integer"</span>))</div>
+    </div>
+  </div>
+
+  <!-- Sort -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">↕️</div>
+      <div class="card-title">Tri</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name">orderBy() / sort()</div>
+        <div class="fn-desc">Trie par une ou plusieurs colonnes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">asc() / desc()</div>
+        <div class="fn-desc">Ordre croissant / décroissant sur une col.</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">asc_nulls_last()</div>
+        <div class="fn-desc">Pousse les NULLs en fin de tri</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">orderBy</span>(
+  F.<span class="fn2">col</span>(<span class="str">"score"</span>).<span class="fn2">desc</span>(),
+  F.<span class="fn2">col</span>(<span class="str">"nom"</span>).<span class="fn2">asc_nulls_last</span>()
+)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : FONCTIONS ────────────── -->
+  <div class="section-label">// 04 — fonctions intégrées (pyspark.sql.functions)</div>
+
+  <!-- String functions -->
+  <div class="card">
+    <div class="card-header c-purple">
+      <div class="card-icon">📝</div>
+      <div class="card-title">Fonctions String</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-purple">upper() / lower()</div>
+        <div class="fn-desc">Majuscules / minuscules</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">trim() / ltrim() / rtrim()</div>
+        <div class="fn-desc">Supprime les espaces en bordure</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">substring(col,pos,len)</div>
+        <div class="fn-desc">Extrait une sous-chaîne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">concat() / concat_ws()</div>
+        <div class="fn-desc">Concatène des colonnes (avec séparateur)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">regexp_replace()</div>
+        <div class="fn-desc">Remplacement par regex</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">split(col, pattern)</div>
+        <div class="fn-desc">Découpe une chaîne → ArrayType</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">length() / char_length()</div>
+        <div class="fn-desc">Longueur d'une chaîne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">like() / rlike()</div>
+        <div class="fn-desc">Pattern matching SQL / regex</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Date functions -->
+  <div class="card">
+    <div class="card-header c-purple">
+      <div class="card-icon">📅</div>
+      <div class="card-title">Fonctions Date &amp; Temps</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-purple">current_date()</div>
+        <div class="fn-desc">Date du jour</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">current_timestamp()</div>
+        <div class="fn-desc">Timestamp courant</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">to_date(col, format)</div>
+        <div class="fn-desc">Convertit string → DateType</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">date_format()</div>
+        <div class="fn-desc">Formate une date en string</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">datediff(end, start)</div>
+        <div class="fn-desc">Nombre de jours entre deux dates</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">add_months(col, n)</div>
+        <div class="fn-desc">Ajoute n mois à une date</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">year() / month() / dayofweek()</div>
+        <div class="fn-desc">Extrait une composante temporelle</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">unix_timestamp()</div>
+        <div class="fn-desc">Convertit en timestamp Unix (secondes)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Math functions -->
+  <div class="card">
+    <div class="card-header c-green">
+      <div class="card-icon">🔢</div>
+      <div class="card-title">Fonctions Numériques</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-green">round(col, scale)</div>
+        <div class="fn-desc">Arrondit à scale décimales</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">abs()</div>
+        <div class="fn-desc">Valeur absolue</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">sqrt() / pow()</div>
+        <div class="fn-desc">Racine carrée / puissance</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">log() / log2() / log10()</div>
+        <div class="fn-desc">Logarithmes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">floor() / ceil()</div>
+        <div class="fn-desc">Arrondi inférieur / supérieur</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">greatest() / least()</div>
+        <div class="fn-desc">Max / min sur plusieurs colonnes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conditional -->
+  <div class="card">
+    <div class="card-header c-yellow">
+      <div class="card-icon">🔀</div>
+      <div class="card-title">Conditions &amp; Valeurs nulles</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-yellow">when(cond, val)</div>
+        <div class="fn-desc">Expression conditionnelle (type CASE WHEN)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">.otherwise(val)</div>
+        <div class="fn-desc">Valeur par défaut du when()</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">isNull() / isNotNull()</div>
+        <div class="fn-desc">Teste la nullité d'une colonne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">coalesce()</div>
+        <div class="fn-desc">Retourne la 1ère valeur non nulle</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-yellow">fillna() / dropna()</div>
+        <div class="fn-desc">Remplace / supprime les valeurs nulles</div>
+      </div>
+      <div class="code-block">F.<span class="fn2">when</span>(F.<span class="fn2">col</span>(<span class="str">"note"</span>) >= <span class="num">10</span>, <span class="str">"reçu"</span>) \
+  .<span class="fn2">when</span>(F.<span class="fn2">col</span>(<span class="str">"note"</span>) >= <span class="num">8</span>, <span class="str">"rattrap."</span>) \
+  .<span class="fn2">otherwise</span>(<span class="str">"recalé"</span>)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : AGGREGATIONS ─────────── -->
+  <div class="section-label">// 05 — agrégations</div>
+
+  <!-- GroupBy -->
+  <div class="card">
+    <div class="card-header c-green">
+      <div class="card-icon">📊</div>
+      <div class="card-title">GroupBy &amp; Agrégations</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-green">groupBy(cols)</div>
+        <div class="fn-desc">Groupe par une ou plusieurs colonnes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">agg()</div>
+        <div class="fn-desc">Applique des fonctions d'agrégation</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">count() / sum()</div>
+        <div class="fn-desc">Comptage / somme</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">avg() / mean()</div>
+        <div class="fn-desc">Moyenne</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">min() / max()</div>
+        <div class="fn-desc">Minimum / Maximum</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">stddev() / variance()</div>
+        <div class="fn-desc">Écart-type / variance</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">collect_list() / collect_set()</div>
+        <div class="fn-desc">Agrège en liste / ensemble (sans doublons)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">countDistinct()</div>
+        <div class="fn-desc">Compte les valeurs uniques</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">groupBy</span>(<span class="str">"dept"</span>).<span class="fn2">agg</span>(
+  F.<span class="fn2">count</span>(<span class="str">"*"</span>).<span class="fn2">alias</span>(<span class="str">"nb"</span>),
+  F.<span class="fn2">avg</span>(<span class="str">"salaire"</span>).<span class="fn2">alias</span>(<span class="str">"sal_moy"</span>),
+  F.<span class="fn2">max</span>(<span class="str">"salaire"</span>).<span class="fn2">alias</span>(<span class="str">"sal_max"</span>)
+)</div>
+    </div>
+  </div>
+
+  <!-- Window functions -->
+  <div class="card">
+    <div class="card-header c-purple">
+      <div class="card-icon">🪟</div>
+      <div class="card-title">Fonctions Fenêtre (Window)</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-purple">rank() / dense_rank()</div>
+        <div class="fn-desc">Rang (avec / sans saut) dans la fenêtre</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">row_number()</div>
+        <div class="fn-desc">Numéro de ligne unique dans la partition</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">lag(col, n) / lead(col, n)</div>
+        <div class="fn-desc">Valeur décalée n lignes avant / après</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">sum() / avg() sur fenêtre</div>
+        <div class="fn-desc">Cumul glissant ou total de partition</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">ntile(n)</div>
+        <div class="fn-desc">Répartit en n buckets</div>
+      </div>
+      <div class="code-block"><span class="kw">from</span> pyspark.sql.window <span class="kw">import</span> <span class="cls">Window</span>
+
+w = (<span class="cls">Window</span>
+  .<span class="fn2">partitionBy</span>(<span class="str">"dept"</span>)
+  .<span class="fn2">orderBy</span>(F.<span class="fn2">col</span>(<span class="str">"salaire"</span>).<span class="fn2">desc</span>())
+)
+
+df.<span class="fn2">withColumn</span>(<span class="str">"rang"</span>,
+  F.<span class="fn2">rank</span>().<span class="fn2">over</span>(w)
+)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : JOINS ────────────────── -->
+  <div class="section-label">// 06 — jointures</div>
+
+  <!-- Joins -->
+  <div class="card">
+    <div class="card-header c-blue">
+      <div class="card-icon">🔗</div>
+      <div class="card-title">Jointures</div>
+    </div>
+    <div class="card-body">
+      <table class="schema">
+        <tr><th>Type</th><th>Description</th></tr>
+        <tr><td>inner</td><td>Lignes présentes dans les 2 tables</td></tr>
+        <tr><td>left / left_outer</td><td>Toutes lignes gauche + match droite</td></tr>
+        <tr><td>right / right_outer</td><td>Toutes lignes droite + match gauche</td></tr>
+        <tr><td>full / full_outer</td><td>Union complète des deux tables</td></tr>
+        <tr><td>left_semi</td><td>Lignes gauche avec correspondance droite</td></tr>
+        <tr><td>left_anti</td><td>Lignes gauche SANS correspondance droite</td></tr>
+        <tr><td>cross</td><td>Produit cartésien (attention!)</td></tr>
+      </table>
+      <div class="code-block">df1.<span class="fn2">join</span>(df2,
+  on=df1.id == df2.id,
+  how=<span class="str">"left"</span>
+)</div>
+    </div>
+  </div>
+
+  <!-- Pivot / Unpivot -->
+  <div class="card">
+    <div class="card-header c-blue">
+      <div class="card-icon">🔄</div>
+      <div class="card-title">Pivot &amp; Stack</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-blue">pivot(col, values)</div>
+        <div class="fn-desc">Transforme les valeurs d'une colonne en colonnes (tableau croisé)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">stack() via SQL / selectExpr</div>
+        <div class="fn-desc">Unpivot : transpose colonnes → lignes</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">groupBy</span>(<span class="str">"annee"</span>) \
+  .<span class="fn2">pivot</span>(<span class="str">"pays"</span>) \
+  .<span class="fn2">sum</span>(<span class="str">"ventes"</span>)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : TYPES COMPLEXES ─────── -->
+  <div class="section-label">// 07 — types complexes (arrays, maps, structs)</div>
+
+  <!-- Arrays -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">📦</div>
+      <div class="card-title">Arrays &amp; Maps</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name">array()</div>
+        <div class="fn-desc">Crée un ArrayType à partir de colonnes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">explode()</div>
+        <div class="fn-desc">Développe un array/map en lignes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">explode_outer()</div>
+        <div class="fn-desc">Même chose, conserve les NULLs</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">posexplode()</div>
+        <div class="fn-desc">Explode avec index de position</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">array_contains()</div>
+        <div class="fn-desc">Teste si un élément est dans un array</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">size()</div>
+        <div class="fn-desc">Taille d'un array ou map</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">flatten()</div>
+        <div class="fn-desc">Aplatit un tableau de tableaux</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">map_keys() / map_values()</div>
+        <div class="fn-desc">Extrait clés / valeurs d'un MapType</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Struct / JSON -->
+  <div class="card">
+    <div class="card-header c-orange">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Structs &amp; JSON</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name">struct()</div>
+        <div class="fn-desc">Crée un StructType depuis des colonnes</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">col("s.field")</div>
+        <div class="fn-desc">Accède à un champ imbriqué d'un struct</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">from_json(col, schema)</div>
+        <div class="fn-desc">Parse une chaîne JSON → struct/array</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">to_json()</div>
+        <div class="fn-desc">Sérialise un struct/array en JSON string</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name">get_json_object()</div>
+        <div class="fn-desc">Extrait un champ JSON via path</div>
+      </div>
+      <div class="code-block"><span class="kw">from</span> pyspark.sql.types <span class="kw">import</span> *
+
+schema = <span class="cls">StructType</span>([
+  <span class="cls">StructField</span>(<span class="str">"id"</span>,  <span class="cls">IntegerType</span>()),
+  <span class="cls">StructField</span>(<span class="str">"val"</span>, <span class="cls">StringType</span>())
+])
+df.<span class="fn2">withColumn</span>(<span class="str">"parsed"</span>,
+  F.<span class="fn2">from_json</span>(F.<span class="fn2">col</span>(<span class="str">"json_col"</span>), schema)
+)</div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : SQL ─────────────────── -->
+  <div class="section-label">// 08 — spark sql &amp; UDFs</div>
+
+  <!-- Spark SQL -->
+  <div class="card">
+    <div class="card-header c-blue">
+      <div class="card-icon">🗄️</div>
+      <div class="card-title">Spark SQL</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-blue">createOrReplaceTempView()</div>
+        <div class="fn-desc">Enregistre le DF comme vue SQL temporaire</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">createOrReplaceGlobalTempView()</div>
+        <div class="fn-desc">Vue globale (accessible entre sessions)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-blue">spark.sql(query)</div>
+        <div class="fn-desc">Exécute du SQL standard sur les vues</div>
+      </div>
+      <div class="code-block">df.<span class="fn2">createOrReplaceTempView</span>(<span class="str">"employes"</span>)
+
+result = spark.<span class="fn2">sql</span>(<span class="str">"""
+  SELECT dept,
+         AVG(salaire) AS sal_moy
+  FROM employes
+  WHERE age > 25
+  GROUP BY dept
+  ORDER BY sal_moy DESC
+"""</span>)</div>
+    </div>
+  </div>
+
+  <!-- UDF -->
+  <div class="card">
+    <div class="card-header c-purple">
+      <div class="card-icon">🧩</div>
+      <div class="card-title">UDF — User Defined Functions</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-purple">udf(func, returnType)</div>
+        <div class="fn-desc">Enregistre une fonction Python comme UDF</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">@F.udf(returnType)</div>
+        <div class="fn-desc">Décorateur alternatif pour créer une UDF</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-purple">pandas_udf()</div>
+        <div class="fn-desc">UDF vectorisée via Pandas (+ performante)</div>
+      </div>
+      <div class="code-block"><span class="kw">from</span> pyspark.sql.types <span class="kw">import</span> <span class="cls">StringType</span>
+
+<span class="cmt"># Décorateur</span>
+<span class="kw">@</span>F.<span class="fn2">udf</span>(<span class="cls">StringType</span>())
+<span class="kw">def</span> <span class="fn2">majuscule</span>(s):
+    <span class="kw">return</span> s.<span class="fn2">upper</span>() <span class="kw">if</span> s <span class="kw">else</span> <span class="kw">None</span>
+
+df.<span class="fn2">withColumn</span>(<span class="str">"NOM"</span>, <span class="fn2">majuscule</span>(F.<span class="fn2">col</span>(<span class="str">"nom"</span>)))</div>
+      <div style="font-size:.72rem;color:var(--accent);background:rgba(232,99,10,.1);border:1px solid rgba(232,99,10,.2);border-radius:3px;padding:.4rem .7rem;font-family:'JetBrains Mono',monospace;">
+        ⚠ Préférer les fonctions natives F.* aux UDF Python (sérialisation JVM → Python coûteuse)
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION : PERF ─────────────────── -->
+  <div class="section-label">// 09 — optimisation &amp; performance</div>
+
+  <!-- Persist -->
+  <div class="card">
+    <div class="card-header c-green">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Cache &amp; Persist</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-green">cache()</div>
+        <div class="fn-desc">Met en cache en mémoire (MEMORY_AND_DISK)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">persist(storageLevel)</div>
+        <div class="fn-desc">Persist avec niveau de stockage personnalisé</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">unpersist()</div>
+        <div class="fn-desc">Libère le cache d'un DataFrame</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">repartition(n)</div>
+        <div class="fn-desc">Redistribue les données (shuffle)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">coalesce(n)</div>
+        <div class="fn-desc">Réduit les partitions sans shuffle</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">explain()</div>
+        <div class="fn-desc">Affiche le plan d'exécution physique/logique</div>
+      </div>
+      <div class="code-block"><span class="kw">from</span> pyspark <span class="kw">import</span> <span class="cls">StorageLevel</span>
+
+df.<span class="fn2">persist</span>(<span class="cls">StorageLevel</span>.MEMORY_AND_DISK)
+
+<span class="cmt"># Voir le plan d'exécution</span>
+df.<span class="fn2">explain</span>(extended=<span class="kw">True</span>)</div>
+    </div>
+  </div>
+
+  <!-- Broadcast -->
+  <div class="card">
+    <div class="card-header c-green">
+      <div class="card-icon">📡</div>
+      <div class="card-title">Broadcast &amp; Optimisations</div>
+    </div>
+    <div class="card-body">
+      <div class="fn">
+        <div class="fn-name c-green">broadcast(df)</div>
+        <div class="fn-desc">Force le broadcast d'un petit DF lors d'une jointure (évite le shuffle)</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">repartitionByRange()</div>
+        <div class="fn-desc">Partitionne selon des plages de valeurs</div>
+      </div>
+      <div class="fn">
+        <div class="fn-name c-green">hint("broadcast")</div>
+        <div class="fn-desc">Indique au planner de broadcaster le DF</div>
+      </div>
+      <div class="code-block">df_grande.<span class="fn2">join</span>(
+  F.<span class="fn2">broadcast</span>(df_petite),
+  on=<span class="str">"id"</span>,
+  how=<span class="str">"inner"</span>
+)
+
+<span class="cmt"># Ou via hint :</span>
+df_grande.<span class="fn2">join</span>(
+  df_petite.<span class="fn2">hint</span>(<span class="str">"broadcast"</span>),
+  on=<span class="str">"id"</span>
+)</div>
+    </div>
+  </div>
+
+</div><!-- end grid -->
+</div><!-- end container -->
+
+</body>
+</html>
